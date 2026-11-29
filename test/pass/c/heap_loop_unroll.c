@@ -1,4 +1,4 @@
-// RUN: %c-to-llvm %s | %opt -O3 | %apply-verifier |& %filecheck %s
+// RUN: %c-to-llvm %s | %opt -O3 | %apply-verifier 2>&1 | %filecheck %s
 
 #include <stdlib.h>
 

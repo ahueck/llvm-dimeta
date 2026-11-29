@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 function dimeta_test_parse_cmd_line_fn() {
   while (("$#")); do
     case "$1" in

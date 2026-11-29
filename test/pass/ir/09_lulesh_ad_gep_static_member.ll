@@ -1,4 +1,4 @@
-; RUN: %apply-verifier %s |& %filecheck %s
+; RUN: %apply-verifier %s 2>&1 | %filecheck %s
 ; REQUIRES: llvm-18 || llvm-19 || llvm-20 || llvm-21 || llvm-22
 
 ; CHECK: Type for heap-like:   %call = call ptr @realloc(), !dbg !44
