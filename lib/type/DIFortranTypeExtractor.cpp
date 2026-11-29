@@ -34,9 +34,9 @@
 
 namespace dimeta::fortran {
 
-struct TypeDescritor {
-  // { ptr, i64, i32, i8, i8, i8, i8, [1 x [3 x i64]], ptr, [1 x i64] }
-};
+// struct TypeDescriptor {
+//   // { ptr, i64, i32, i8, i8, i8, i8, [1 x [3 x i64]], ptr, [1 x i64] }
+// };
 
 bool is_fortran_descriptor(llvm::Type* type) {
   LOG_DEBUG("Analyzing " << *type)
