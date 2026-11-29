@@ -206,6 +206,12 @@ QualifiedFundamental make_qualified_fundamental(const diparser::state::MetaData&
     }
     return size;
   }();
+  // Fortran related, remove kind tag
+  auto pos = name.find("(kind=");
+  if (pos != name.npos) {
+    LOG_FATAL(name << " " << pos)
+    name = name.substr(0, pos);
+  }
   auto fundamental = FundamentalType{std::string{name}, size, encoding};
   return make_qual_type<FundamentalType>(fundamental, meta_);
 }
