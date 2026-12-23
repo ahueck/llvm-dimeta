@@ -169,6 +169,7 @@ struct llvm::yaml::ScalarEnumerationTraits<dimeta::Qualifier> {
     io.enumCase(info, "array", dimeta::Qualifier::kArray);
     io.enumCase(info, "vector", dimeta::Qualifier::kVector);
     io.enumCase(info, "static", dimeta::Qualifier::kStatic);
+    io.enumCase(info, "volatile", dimeta::Qualifier::kVolatile);
   }
 };
 

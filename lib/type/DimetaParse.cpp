@@ -90,6 +90,8 @@ inline Qualifier dwarf2qual(unsigned tag) {
       return Qualifier::kPtrToMember;
     case DW_TAG_array_type:
       return Qualifier::kArray;
+    case DW_TAG_volatile_type:
+      return Qualifier::kVolatile;
     case diparser::state::CustomDwarfTag::kVector:
       return Qualifier::kVector;
     default:

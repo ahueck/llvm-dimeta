@@ -34,6 +34,7 @@ void foo() {
 // CHECK:           Qualifiers:      [ ptr, const ]
 // CHECK:       - Name:            v
 // CHECK:           Fundamental:     { Name: void, Extent: 8, Encoding: void_ptr }
+// CHECK:           Qualifiers:      [ ptr, volatile ]
 // CHECK:       - Name:            p
 // CHECK:           Fundamental:     { Name: void, Extent: 8, Encoding: void_ptr }
 // CHECK:           Qualifiers:      [ ptr ]

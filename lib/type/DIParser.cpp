@@ -144,8 +144,7 @@ bool DIEventVisitor::visitDerivedType(const llvm::DIDerivedType* derived_type) {
       current_.dwarf_tags.emplace_back(tag);
   }
 
-  if ((tag == DW_TAG_pointer_type || tag == llvm::dwarf::DW_TAG_const_type ||
-       tag == llvm::dwarf::DW_TAG_volatile_type) &&
+  if ((tag == DW_TAG_pointer_type || tag == DW_TAG_const_type || tag == DW_TAG_volatile_type) &&
       derived_type->getBaseType() == nullptr) {
     // void* pointer has no basetype
     current_.type        = const_cast<llvm::DIDerivedType*>(derived_type);
