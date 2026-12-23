@@ -44,7 +44,7 @@ void foo() {
 // CHECK:           Fundamental:     { Name: int, Extent: 4, Encoding: signed_int }
 // CHECK-NOT:           Qualifiers:
 // CHECK:       - Name:            z
-// CHECK:           Fundamental:     { Name: unsigned long, Extent: 8, Encoding: unsigned_int }
+// CHECK:           Fundamental:     { Name: {{unsigned long|long unsigned int}}, Extent: 8, Encoding: unsigned_int }
 // CHECK:           Typedef:         size_t
 // CHECK:     Name:            S2
 // CHECK:     Sizes:           [ 16, 16, 4 ]
