@@ -8,6 +8,7 @@
 #include "DimetaData.h"
 #include "Util.h"
 
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/YAMLParser.h"
 #include "llvm/Support/YAMLTraits.h"
@@ -113,6 +114,24 @@ struct llvm::yaml::MappingTraits<CompoundType> {
     map_optional_not_empty(io, "Identifier", info.identifier);
     io.mapRequired("Type", info.type);
     io.mapRequired("Extent", info.extent);
+    if (io.outputting()) {
+      if (info.enum_info.has_value() &&
+          (info.enum_info->underlying_type.has_value() || !info.enum_info->enumerators.empty())) {
+        io.mapRequired("Enum", info.enum_info.value());
+      }
+    } else {
+      // Restore enum_info from the Enum block if present, and otherwise from
+      // the tag: an enum with neither underlying type nor enumerators (e.g. a
+      // forward declaration) is emitted without an Enum block.
+      EnumInfo enum_scratch{};
+      io.mapOptional("Enum", enum_scratch);
+      if (enum_scratch.underlying_type.has_value() || !enum_scratch.enumerators.empty() ||
+          info.type == CompoundType::Tag::kEnum || info.type == CompoundType::Tag::kEnumClass) {
+        info.enum_info = enum_scratch;
+      } else {
+        info.enum_info.reset();
+      }
+    }
     io.mapOptional("Sizes", info.sizes);
     io.mapOptional("Offsets", info.offsets);
     //    io.mapOptional("Base", info.bases);
@@ -156,6 +175,37 @@ struct llvm::yaml::MappingTraits<FundamentalType> {
     io.mapRequired("Encoding", info.encoding);
   }
   static const bool flow = true;
+};
+
+template <>
+struct llvm::yaml::MappingTraits<Enumerator> {
+  static void mapping(IO& io, Enumerator& info) {
+    io.mapRequired("Name", info.name);
+    io.mapRequired("Value", info.value);
+  }
+  static const bool flow = true;
+};
+
+LLVM_YAML_IS_SEQUENCE_VECTOR(dimeta::Enumerator)
+
+template <>
+struct llvm::yaml::MappingTraits<EnumInfo> {
+  static void mapping(IO& io, EnumInfo& info) {
+    if (io.outputting()) {
+      if (info.underlying_type.has_value()) {
+        io.mapRequired("Underlying", info.underlying_type.value());
+      }
+      if (!info.enumerators.empty()) {
+        io.mapRequired("Enumerators", info.enumerators);
+      }
+    } else {
+      // YAML traits of older LLVM versions do not support std::optional
+      if (llvm::is_contained(io.keys(), "Underlying")) {
+        io.mapRequired("Underlying", info.underlying_type.emplace());
+      }
+      io.mapOptional("Enumerators", info.enumerators);
+    }
+  }
 };
 
 template <>

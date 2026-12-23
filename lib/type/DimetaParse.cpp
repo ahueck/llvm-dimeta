@@ -37,11 +37,11 @@ inline std::shared_ptr<BaseClass> make_base(T&& compound) {  //, BaseClass::VTab
       BaseClass{std::forward<T>(compound)});  //, std::forward<BaseClass::VTable>(vtable)});
 }
 
-inline CompoundType::Tag dwarf2compound(const llvm::dwarf::Tag tag) {
+inline CompoundType::Tag dwarf2compound(const llvm::dwarf::Tag tag, const bool is_enum_class = false) {
   using namespace llvm::dwarf;
   switch (tag) {
     case DW_TAG_enumeration_type:
-      return dimeta::CompoundType::Tag::kEnum;
+      return is_enum_class ? dimeta::CompoundType::Tag::kEnumClass : dimeta::CompoundType::Tag::kEnum;
     case DW_TAG_class_type:
       return dimeta::CompoundType::Tag::kClass;
     case DW_TAG_structure_type:
@@ -176,13 +176,17 @@ inline QualType<T> make_qual_type(const T& type, const diparser::state::MetaData
 }
 
 inline CompoundType make_compound(const llvm::DICompositeType* composite_type) {
+  const bool is_enum_class = (composite_type->getFlags() & llvm::DINode::FlagEnumClass) != llvm::DINode::FlagZero;
   auto compound =
-      [](llvm::StringRef compound_name, llvm::StringRef compound_identifier, llvm::dwarf::Tag tag,
-         Extent size_in_bits) {
-        return CompoundType{std::string{compound_name}, std::string{compound_identifier}, dwarf2compound(tag),
-                            size_in_bits / 8};
+      [](llvm::StringRef compound_name, llvm::StringRef compound_identifier, llvm::dwarf::Tag tag, Extent size_in_bits,
+         bool enum_class) {
+        return CompoundType{std::string{compound_name}, std::string{compound_identifier},
+                            dwarf2compound(tag, enum_class), size_in_bits / 8};
       }(composite_type->getName(), composite_type->getIdentifier(),
-        static_cast<llvm::dwarf::Tag>(composite_type->getTag()), composite_type->getSizeInBits());
+        static_cast<llvm::dwarf::Tag>(composite_type->getTag()), composite_type->getSizeInBits(), is_enum_class);
+  if (compound.type == CompoundType::Tag::kEnum || compound.type == CompoundType::Tag::kEnumClass) {
+    compound.enum_info = EnumInfo{};
+  }
   return compound;
 }
 
@@ -298,27 +302,29 @@ class DITypeParser final : public diparser::DIParseEvents {
     emplace_fundamental(meta_, derived_type->getName(), FundamentalType::Encoding::kVtablePtr);
   }
 
-  void make_enum_member(const diparser::state::MetaData& meta_) override {
+  void make_enum_underlying(const diparser::state::MetaData& meta_) override {
     const auto* basic_type = llvm::dyn_cast<llvm::DIBasicType>(meta_.type);
-    assert(basic_type != nullptr && "DIBasicType should not be null for enum value");
+    assert(basic_type != nullptr && "DIBasicType should not be null for enum underlying type");
     assert(!composite_stack_.empty() && "Requires a composite type on stack");
-    assert((composite_stack_.back().type.type == CompoundType::Tag::kEnumClass ||
-            composite_stack_.back().type.type == CompoundType::Tag::kEnum) &&
-           "Requires a enum type on stack");
-
-    emplace_fundamental(meta_, basic_type->getName(), helper::dwarf2encoding(basic_type->getEncoding()));
-
     auto& enum_type = composite_stack_.back().type;
-    if (enum_type.sizes.size() > 1) {
-      // emplace_fundamental adds enum value as "member" with offset in enum compound, but we want it to be "1" member
-      // only:
-      enum_type.sizes.erase(std::next(std::begin(enum_type.sizes)), std::end(enum_type.sizes));
-    }
-    if (enum_type.offsets.size() > 1) {
-      // emplace_fundamental adds enum value as "member" with offset in enum compound, but we want it to be "1" member
-      // only:
-      enum_type.offsets.erase(std::next(std::begin(enum_type.offsets)), std::end(enum_type.offsets));
-    }
+    assert((enum_type.type == CompoundType::Tag::kEnumClass || enum_type.type == CompoundType::Tag::kEnum) &&
+           "Requires a enum type on stack");
+    assert(enum_type.enum_info.has_value() && "Enum type requires enum info");
+
+    // The typedef name(s) in meta_.typedef_names is intentionally not kept.
+    enum_type.enum_info->underlying_type =
+        FundamentalType{std::string{basic_type->getName()}, basic_type->getSizeInBits() / 8,
+                        helper::dwarf2encoding(basic_type->getEncoding())};
+  }
+
+  void make_enumerator(const diparser::state::MetaData& meta_) override {
+    assert(!composite_stack_.empty() && "Requires a composite type on stack");
+    auto& enum_type = composite_stack_.back().type;
+    assert((enum_type.type == CompoundType::Tag::kEnumClass || enum_type.type == CompoundType::Tag::kEnum) &&
+           "Requires a enum type on stack");
+    assert(enum_type.enum_info.has_value() && "Enum type requires enum info");
+
+    enum_type.enum_info->enumerators.push_back(Enumerator{meta_.member_name, meta_.enumerator_value});
   }
 
   void make_composite(const diparser::state::MetaData& meta_) override {

@@ -298,8 +298,10 @@ void foo() {
 // CHECK-NEXT:     Compound:
 // CHECK-NEXT:       Name:            byte
 // CHECK-NEXT:       Identifier:      _ZTSSt4byte
-// CHECK-NEXT:       Type:            enum
+// CHECK-NEXT:       Type:            enum_class
 // CHECK-NEXT:       Extent:          1
+// CHECK-NEXT:       Enum:
+// CHECK-NEXT:         Underlying:      { Name: unsigned char, Extent: 1, Encoding: unsigned_char }
 // CHECK-NEXT: - Name:            max_align_var
 // CHECK-NEXT:   Builtin:         false
 // CHECK-NEXT:   Type:
