@@ -195,10 +195,11 @@ QualifiedFundamental make_qualified_fundamental(const diparser::state::MetaData&
   const auto size = [&]() {
     auto size = (meta_.type->getSizeInBits() / 8);
     if (size == 0) {
-      if (encoding == FundamentalType::Encoding::kNullptr || encoding == FundamentalType::Encoding::kFunctionPtr) {
+      if (encoding == FundamentalType::Encoding::kVoid || encoding == FundamentalType::Encoding::kNullptr ||
+          encoding == FundamentalType::Encoding::kFunctionPtr) {
         // sizeof std::nullptr == sizeof void*
         size =
-            meta_.member_size > 0 ? meta_.member_size : (meta_.derived_size > 0 ? meta_.derived_size : sizeof(void*));
+            meta_.derived_size > 0 ? meta_.derived_size : (meta_.member_size > 0 ? meta_.member_size : sizeof(void*));
       } else if (encoding == FundamentalType::Encoding::kString) {
         // TODO: fortran, each character is 1 byte of storage (?)
         size = 1;
