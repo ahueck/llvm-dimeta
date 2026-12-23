@@ -29,7 +29,8 @@ enum class Qualifier {
   kPtrToMember = 0x8,
   kArray       = 0x10,
   kVector      = 0x20,
-  kStatic      = 0x40
+  kStatic      = 0x40,
+  kVolatile    = 0x80
 };
 
 struct Member;

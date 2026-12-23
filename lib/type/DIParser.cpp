@@ -104,7 +104,11 @@ bool DIEventVisitor::visitDerivedType(const llvm::DIDerivedType* derived_type) {
     current_.is_member_static = derived->isStaticMember();
   };
 
-  current_.derived_size = derived_type->getSizeInBits() / 8;
+  // Sizeless qualifier nodes (const/volatile/...) must not clobber the size
+  // declared by e.g. the pointer node below them in the chain.
+  if (derived_type->getSizeInBits() > 0) {
+    current_.derived_size = derived_type->getSizeInBits() / 8;
+  }
 
   const auto tag = derived_type->getTag();
   switch (tag) {
@@ -140,7 +144,8 @@ bool DIEventVisitor::visitDerivedType(const llvm::DIDerivedType* derived_type) {
       current_.dwarf_tags.emplace_back(tag);
   }
 
-  if (tag == DW_TAG_pointer_type && derived_type->getBaseType() == nullptr) {
+  if ((tag == DW_TAG_pointer_type || tag == DW_TAG_const_type || tag == DW_TAG_volatile_type) &&
+      derived_type->getBaseType() == nullptr) {
     // void* pointer has no basetype
     current_.type        = const_cast<llvm::DIDerivedType*>(derived_type);
     current_.is_void_ptr = true;
