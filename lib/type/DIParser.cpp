@@ -27,10 +27,6 @@ class DIEventVisitor : public visitor::DINodeVisitor<DIEventVisitor> {
   state::MetaData current_;
   state::MetaStack stack_;
   DIParseEvents& events_;
-  // Number of enclosing enumeration composites whose base type / elements are
-  // currently being traversed; restored on leaving each enum so that enum
-  // state cannot leak into an enclosing composite's following members.
-  unsigned enum_depth_{0};
 
  public:
   explicit DIEventVisitor(DIParseEvents& events);
@@ -74,9 +70,7 @@ bool DIEventVisitor::visitBasicType(const llvm::DIBasicType* basic_type) {
   // create (free-standing) fundamental (finished recursion)
   //  current_.state = fundamental_e;
 
-  if (enum_depth_ > 0) {
-    // The basic type reached while inside an enum is its underlying type
-    // (possibly behind typedefs); it is not a free-standing fundamental.
+  if (!stack_.empty() && stack_.back().type->getTag() == llvm::dwarf::DW_TAG_enumeration_type) {
     events_.make_enum_underlying(current_);
     return true;
   }
@@ -164,11 +158,12 @@ bool DIEventVisitor::visitDerivedType(const llvm::DIDerivedType* derived_type) {
 bool DIEventVisitor::visitNode(const llvm::DINode* node) {
   if (const auto* enumerator = llvm::dyn_cast<llvm::DIEnumerator>(node)) {
     // Enumerators do not depend on a base type existing.
-    current_.member_name      = enumerator->getName();
-    const auto& value         = enumerator->getValue();
-    const auto bits           = enumerator->isUnsigned() ? value.zextOrTrunc(64) : value.sextOrTrunc(64);
-    current_.enumerator_value = bits.getSExtValue();
-    events_.make_enumerator(current_);
+    state::MetaData meta{};
+    meta.member_name      = enumerator->getName();
+    const auto& value     = enumerator->getValue();
+    const auto bits       = enumerator->isUnsigned() ? value.zextOrTrunc(64) : value.sextOrTrunc(64);
+    meta.enumerator_value = bits.getSExtValue();
+    events_.make_enumerator(meta);
   } else if (const auto* sub_range = llvm::dyn_cast<llvm::DISubrange>(node)) {
     assert(!current_.arrays.empty() && "Subrange requires array composite on stack");
 
@@ -230,9 +225,6 @@ bool DIEventVisitor::visitCompositeType(const llvm::DICompositeType* composite_t
   current_.has_vtable      = composite_type->getVTableHolder() == composite_type;
   current_.is_forward_decl = composite_type->isForwardDecl();
 
-  if (composite_type->getTag() == llvm::dwarf::DW_TAG_enumeration_type) {
-    ++enum_depth_;
-  }
   //  current_.state      = state::Entity::Undef;  // determined in "leave" function
 
   events_.make_composite(current_);
@@ -279,10 +271,6 @@ void DIEventVisitor::leaveCompositeType(const llvm::DICompositeType* composite_t
 
   //  meta_for_composite.state = composite_e;
   events_.finalize_composite(meta_for_composite);
-
-  if (composite_type->getTag() == llvm::dwarf::DW_TAG_enumeration_type && enum_depth_ > 0) {
-    --enum_depth_;
-  }
 }
 
 void DIEventVisitor::leaveBasicType(const llvm::DIBasicType*) {
@@ -294,7 +282,7 @@ void DIEventVisitor::leaveStringType(const llvm::DIStringType*) {
 }
 
 void DIEventVisitor::leaveNode(const llvm::DINode* node) {
-  if (llvm::isa<llvm::DISubroutineType>(node) || llvm::isa<llvm::DIEnumerator>(node)) {
+  if (llvm::isa<llvm::DISubroutineType>(node)) {
     current_ = state::MetaData{};
   }
 }

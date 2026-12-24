@@ -37,7 +37,7 @@ inline std::shared_ptr<BaseClass> make_base(T&& compound) {  //, BaseClass::VTab
       BaseClass{std::forward<T>(compound)});  //, std::forward<BaseClass::VTable>(vtable)});
 }
 
-inline CompoundType::Tag dwarf2compound(const llvm::dwarf::Tag tag, const bool is_enum_class = false) {
+inline CompoundType::Tag dwarf2compound(const llvm::dwarf::Tag tag, const bool is_enum_class) {
   using namespace llvm::dwarf;
   switch (tag) {
     case DW_TAG_enumeration_type:
@@ -177,13 +177,9 @@ inline QualType<T> make_qual_type(const T& type, const diparser::state::MetaData
 
 inline CompoundType make_compound(const llvm::DICompositeType* composite_type) {
   const bool is_enum_class = (composite_type->getFlags() & llvm::DINode::FlagEnumClass) != llvm::DINode::FlagZero;
-  auto compound =
-      [](llvm::StringRef compound_name, llvm::StringRef compound_identifier, llvm::dwarf::Tag tag, Extent size_in_bits,
-         bool enum_class) {
-        return CompoundType{std::string{compound_name}, std::string{compound_identifier},
-                            dwarf2compound(tag, enum_class), size_in_bits / 8};
-      }(composite_type->getName(), composite_type->getIdentifier(),
-        static_cast<llvm::dwarf::Tag>(composite_type->getTag()), composite_type->getSizeInBits(), is_enum_class);
+  auto compound = CompoundType{std::string{composite_type->getName()}, std::string{composite_type->getIdentifier()},
+                               dwarf2compound(static_cast<llvm::dwarf::Tag>(composite_type->getTag()), is_enum_class),
+                               composite_type->getSizeInBits() / 8};
   if (compound.type == CompoundType::Tag::kEnum || compound.type == CompoundType::Tag::kEnumClass) {
     compound.enum_info = EnumInfo{};
   }

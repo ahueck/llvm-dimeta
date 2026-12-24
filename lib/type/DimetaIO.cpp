@@ -109,32 +109,23 @@ struct llvm::yaml::SequenceTraits<Bases> {
 template <>
 struct llvm::yaml::MappingTraits<CompoundType> {
   static void mapping(IO& io, CompoundType& info) {
+    if (!io.outputting()) {
+      info = CompoundType{};
+    }
     io.mapRequired("Name", info.name);
-    //    io.mapOptional("Identifier", info.identifier);
     map_optional_not_empty(io, "Identifier", info.identifier);
     io.mapRequired("Type", info.type);
     io.mapRequired("Extent", info.extent);
-    if (io.outputting()) {
-      if (info.enum_info.has_value() &&
-          (info.enum_info->underlying_type.has_value() || !info.enum_info->enumerators.empty())) {
-        io.mapRequired("Enum", info.enum_info.value());
+    if (info.type == CompoundType::Tag::kEnum || info.type == CompoundType::Tag::kEnumClass) {
+      if (!io.outputting()) {
+        io.mapOptional("Enum", info.enum_info.emplace());
+      } else if (info.enum_info && (info.enum_info->underlying_type || !info.enum_info->enumerators.empty())) {
+        io.mapRequired("Enum", *info.enum_info);
       }
-    } else {
-      // Restore enum_info from the Enum block if present, and otherwise from
-      // the tag: an enum with neither underlying type nor enumerators (e.g. a
-      // forward declaration) is emitted without an Enum block.
-      EnumInfo enum_scratch{};
-      io.mapOptional("Enum", enum_scratch);
-      if (enum_scratch.underlying_type.has_value() || !enum_scratch.enumerators.empty() ||
-          info.type == CompoundType::Tag::kEnum || info.type == CompoundType::Tag::kEnumClass) {
-        info.enum_info = enum_scratch;
-      } else {
-        info.enum_info.reset();
-      }
+      return;
     }
     io.mapOptional("Sizes", info.sizes);
     io.mapOptional("Offsets", info.offsets);
-    //    io.mapOptional("Base", info.bases);
     map_optional_not_empty(io, "Base", info.bases);
     io.mapOptional("Members", info.members);
     io.mapOptional("Static_Members", info.static_members);
@@ -346,7 +337,7 @@ bool input(llvm::StringRef yaml, T& obj) {
   yaml::Input in(yaml);
   in >> obj;
 
-  return true;
+  return !in.error();
 }
 }  // namespace detail
 
