@@ -45,6 +45,19 @@ inline void map_optional_not_empty(IO& io, std::string_view key, Value& data) {
   }
 }
 
+template <typename Value>
+inline void map_optional_not_empty(IO& io, std::string_view key, std::optional<Value>& data) {
+  if (io.outputting()) {
+    if (data.has_value()) {
+      io.mapRequired(key.data(), *data);
+    }
+  } else if (llvm::is_contained(io.keys(), key.data())) {
+    io.mapRequired(key.data(), data.emplace());
+  } else {
+    data.reset();
+  }
+}
+
 template <>
 struct llvm::yaml::SequenceTraits<Members> {
   static size_t size(IO&, Members& list) {
@@ -182,20 +195,8 @@ LLVM_YAML_IS_SEQUENCE_VECTOR(dimeta::Enumerator)
 template <>
 struct llvm::yaml::MappingTraits<EnumInfo> {
   static void mapping(IO& io, EnumInfo& info) {
-    if (io.outputting()) {
-      if (info.underlying_type.has_value()) {
-        io.mapRequired("Underlying", info.underlying_type.value());
-      }
-      if (!info.enumerators.empty()) {
-        io.mapRequired("Enumerators", info.enumerators);
-      }
-    } else {
-      // YAML traits of older LLVM versions do not support std::optional
-      if (llvm::is_contained(io.keys(), "Underlying")) {
-        io.mapRequired("Underlying", info.underlying_type.emplace());
-      }
-      io.mapOptional("Enumerators", info.enumerators);
-    }
+    map_optional_not_empty(io, "Underlying", info.underlying_type);
+    map_optional_not_empty(io, "Enumerators", info.enumerators);
   }
 };
 
