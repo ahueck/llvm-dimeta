@@ -8,6 +8,7 @@
 #include "DimetaData.h"
 #include "Util.h"
 
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/YAMLParser.h"
 #include "llvm/Support/YAMLTraits.h"
@@ -41,6 +42,19 @@ inline void map_optional_not_empty(IO& io, std::string_view key, Value& data) {
     }
   } else {
     io.mapOptional(key.data(), data);
+  }
+}
+
+template <typename Value>
+inline void map_optional_not_empty(IO& io, std::string_view key, std::optional<Value>& data) {
+  if (io.outputting()) {
+    if (data.has_value()) {
+      io.mapRequired(key.data(), *data);
+    }
+  } else if (llvm::is_contained(io.keys(), key.data())) {
+    io.mapRequired(key.data(), data.emplace());
+  } else {
+    data.reset();
   }
 }
 
@@ -108,14 +122,23 @@ struct llvm::yaml::SequenceTraits<Bases> {
 template <>
 struct llvm::yaml::MappingTraits<CompoundType> {
   static void mapping(IO& io, CompoundType& info) {
+    if (!io.outputting()) {
+      info = CompoundType{};
+    }
     io.mapRequired("Name", info.name);
-    //    io.mapOptional("Identifier", info.identifier);
     map_optional_not_empty(io, "Identifier", info.identifier);
     io.mapRequired("Type", info.type);
     io.mapRequired("Extent", info.extent);
+    if (info.type == CompoundType::Tag::kEnum || info.type == CompoundType::Tag::kEnumClass) {
+      if (!io.outputting()) {
+        io.mapOptional("Enum", info.enum_info.emplace());
+      } else if (info.enum_info && (info.enum_info->underlying_type || !info.enum_info->enumerators.empty())) {
+        io.mapRequired("Enum", *info.enum_info);
+      }
+      return;
+    }
     io.mapOptional("Sizes", info.sizes);
     io.mapOptional("Offsets", info.offsets);
-    //    io.mapOptional("Base", info.bases);
     map_optional_not_empty(io, "Base", info.bases);
     io.mapOptional("Members", info.members);
     io.mapOptional("Static_Members", info.static_members);
@@ -156,6 +179,25 @@ struct llvm::yaml::MappingTraits<FundamentalType> {
     io.mapRequired("Encoding", info.encoding);
   }
   static const bool flow = true;
+};
+
+template <>
+struct llvm::yaml::MappingTraits<Enumerator> {
+  static void mapping(IO& io, Enumerator& info) {
+    io.mapRequired("Name", info.name);
+    io.mapRequired("Value", info.value);
+  }
+  static const bool flow = true;
+};
+
+LLVM_YAML_IS_SEQUENCE_VECTOR(dimeta::Enumerator)
+
+template <>
+struct llvm::yaml::MappingTraits<EnumInfo> {
+  static void mapping(IO& io, EnumInfo& info) {
+    map_optional_not_empty(io, "Underlying", info.underlying_type);
+    map_optional_not_empty(io, "Enumerators", info.enumerators);
+  }
 };
 
 template <>
@@ -297,7 +339,7 @@ bool input(llvm::StringRef yaml, T& obj) {
   yaml::Input in(yaml);
   in >> obj;
 
-  return true;
+  return !in.error();
 }
 }  // namespace detail
 

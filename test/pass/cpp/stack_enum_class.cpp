@@ -9,20 +9,11 @@ Color foo() {
 
 // clang-format off
 // CHECK:     Identifier:      _ZTS5Color
-// CHECK-NEXT:     Type:            enum
+// CHECK-NEXT:     Type:            enum_class
 // CHECK-NEXT:     Extent:          1
-// CHECK-NEXT:     Sizes:           [ 1 ]
-// CHECK-NEXT:     Offsets:         [ 0 ]
-// CHECK-NEXT:     Members:
-// CHECK-NEXT:       - Name:            red
-// CHECK-NEXT:         Builtin:         true
-// CHECK-NEXT:         Type:
-// CHECK-NEXT:           Fundamental:     { Name: char, Extent: 1, Encoding: signed_char }
-// CHECK-NEXT:       - Name:            green
-// CHECK-NEXT:         Builtin:         true
-// CHECK-NEXT:         Type:
-// CHECK-NEXT:           Fundamental:     { Name: char, Extent: 1, Encoding: signed_char }
-// CHECK-NEXT:       - Name:            blue
-// CHECK-NEXT:         Builtin:         true
-// CHECK-NEXT:         Type:
-// CHECK-NEXT:           Fundamental:     { Name: char, Extent: 1, Encoding: signed_char }
+// CHECK-NEXT:     Enum:
+// CHECK-NEXT:       Underlying:      { Name: char, Extent: 1, Encoding: signed_char }
+// CHECK-NEXT:       Enumerators:
+// CHECK-NEXT:         - { Name: red, Value: 0 }
+// CHECK-NEXT:         - { Name: green, Value: 1 }
+// CHECK-NEXT:         - { Name: blue, Value: 2 }
