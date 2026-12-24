@@ -164,13 +164,10 @@ bool DIEventVisitor::visitDerivedType(const llvm::DIDerivedType* derived_type) {
 bool DIEventVisitor::visitNode(const llvm::DINode* node) {
   if (const auto* enumerator = llvm::dyn_cast<llvm::DIEnumerator>(node)) {
     // Enumerators do not depend on a base type existing.
-    current_.member_name = enumerator->getName();
-    // The APInt may be narrower or wider than 64 bits; extend/truncate to
-    // 64 bits first so that neither getZExtValue nor getSExtValue asserts.
-    const auto value          = enumerator->getValue();
-    current_.enumerator_value = enumerator->isUnsigned()
-                                    ? static_cast<std::int64_t>(value.zextOrTrunc(64).getZExtValue())
-                                    : static_cast<std::int64_t>(value.sextOrTrunc(64).getSExtValue());
+    current_.member_name      = enumerator->getName();
+    const auto& value         = enumerator->getValue();
+    const auto bits           = enumerator->isUnsigned() ? value.zextOrTrunc(64) : value.sextOrTrunc(64);
+    current_.enumerator_value = bits.getSExtValue();
     events_.make_enumerator(current_);
   } else if (const auto* sub_range = llvm::dyn_cast<llvm::DISubrange>(node)) {
     assert(!current_.arrays.empty() && "Subrange requires array composite on stack");

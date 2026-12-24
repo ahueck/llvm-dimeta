@@ -30,3 +30,33 @@
 *.exe
 *.out
 *.app
+
+# Build folder
+build*/
+
+# Compilation Database and others
+compile_commands.json
+CMakeLists.txt.user
+
+# bin folder
+bin/
+
+# Misc folder
+.settings/
+
+# Eclipse files
+.cproject
+.project
+
+# CLion
+.idea/
+
+# llvm-lit related
+test/**/Output/
+test/*/*.ll
+test/*/*.s
+test/*/*.o
+test/**/*.log
+test/**/*.exe
+test/**/*.yaml
+test/**/*.profraw
