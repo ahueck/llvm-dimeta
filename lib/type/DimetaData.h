@@ -42,30 +42,6 @@ using Sizes         = std::vector<Extent>;
 using Qualifiers    = std::vector<Qualifier>;
 using ArraySizeList = std::vector<ArraySize>;
 
-struct CompoundType {
-  // struct, union, class etc.
-  enum Tag {
-    kUnknown   = 0x0,
-    kStruct    = 0x1,
-    kClass     = 0x2,
-    kUnion     = 0x4,
-    kEnum      = 0x8,
-    kEnumClass = 0x10,
-  };
-
-  std::string name;
-  std::string identifier;
-  Tag type;
-  Extent extent;
-  Offsets offsets;
-  Sizes sizes;
-  // Mapping: Base -> Compound
-  Bases bases;
-  // Mapping: Member -> name, QualType<[Compound, FundamentalType, (Padding)]>
-  Members members;
-  Members static_members;
-};
-
 struct FundamentalType {
   // int, double etc.
   enum Encoding {
@@ -93,6 +69,44 @@ struct FundamentalType {
   std::string name;
   Extent extent;
   Encoding encoding{Encoding::kUnknown};
+};
+
+struct Enumerator {
+  std::string name;
+  std::int64_t value{0};
+};
+using Enumerators = std::vector<Enumerator>;
+
+struct EnumInfo {
+  // Unset if debug info has no base type, e.g., forward declarations
+  std::optional<FundamentalType> underlying_type;
+  Enumerators enumerators;
+};
+
+struct CompoundType {
+  // struct, union, class etc.
+  enum Tag {
+    kUnknown   = 0x0,
+    kStruct    = 0x1,
+    kClass     = 0x2,
+    kUnion     = 0x4,
+    kEnum      = 0x8,
+    kEnumClass = 0x10,
+  };
+
+  std::string name;
+  std::string identifier;
+  Tag type;
+  Extent extent;
+  Offsets offsets;
+  Sizes sizes;
+  // Mapping: Base -> Compound
+  Bases bases;
+  // Mapping: Member -> name, QualType<[Compound, FundamentalType, (Padding)]>
+  Members members;
+  Members static_members;
+  // For enums (members/bases/offsets/sizes are empty):
+  std::optional<EnumInfo> enum_info;
 };
 
 template <typename T>

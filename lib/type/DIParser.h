@@ -47,6 +47,7 @@ struct MetaData {
   Extent vtable_offset{0};
 
   std::string member_name;
+  std::int64_t enumerator_value{0};
   std::vector<std::string> typedef_names;
 
   llvm::SmallVector<unsigned, 8> dwarf_tags;
@@ -68,15 +69,16 @@ using MetaStack = llvm::SmallVector<MetaData, 4>;
 
 class DIParseEvents {
  public:
-  virtual void make_fundamental(const state::MetaData&)   = 0;
-  virtual void make_function_ptr(const state::MetaData&)  = 0;
-  virtual void make_void_ptr(const state::MetaData&)      = 0;
-  virtual void make_string(const state::MetaData&)        = 0;
-  virtual void make_vtable(const state::MetaData&)        = 0;
-  virtual void make_enum_member(const state::MetaData&)   = 0;
-  virtual void make_composite(const state::MetaData&)     = 0;
-  virtual void finalize_composite(const state::MetaData&) = 0;
-  virtual ~DIParseEvents()                                = default;
+  virtual void make_fundamental(const state::MetaData&)     = 0;
+  virtual void make_function_ptr(const state::MetaData&)    = 0;
+  virtual void make_void_ptr(const state::MetaData&)        = 0;
+  virtual void make_string(const state::MetaData&)          = 0;
+  virtual void make_vtable(const state::MetaData&)          = 0;
+  virtual void make_enum_underlying(const state::MetaData&) = 0;
+  virtual void make_enumerator(const state::MetaData&)      = 0;
+  virtual void make_composite(const state::MetaData&)       = 0;
+  virtual void finalize_composite(const state::MetaData&)   = 0;
+  virtual ~DIParseEvents()                                  = default;
 };
 
 void visit_node(const llvm::DINode*, DIParseEvents&);
