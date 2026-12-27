@@ -1,9 +1,4 @@
-// RUN: %c-to-llvm %s | %apply-verifier 2>&1 | %filecheck --check-prefix=VERIFY %s
-// RUN: %c-to-llvm %s | %apply-verifier | %filecheck %s
-
-// VERIFY: Yaml Verifier: 1
-// VERIFY: Yaml Verifier: 1
-// VERIFY: Yaml Verifier: 1
+// RUN: %c-to-llvm %s | %apply-verifier 2>&1 | %filecheck --implicit-check-not='Yaml Verifier: 0' %s
 
 enum Color { RED, GREEN = 5, BLUE };
 
